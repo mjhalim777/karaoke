@@ -137,7 +137,11 @@
         onReady: function () { playerReady = true; sync(); },
         onStateChange: function (e) {
           if (e.data === window.YT.PlayerState.ENDED) showScore();
-          if (e.data === window.YT.PlayerState.PLAYING) fillTitle();
+          if (e.data === window.YT.PlayerState.PLAYING) {
+            hidePrompt(); // it started after all
+            if (player.isMuted && player.isMuted()) player.unMute();
+            fillTitle();
+          }
         },
         onError: function () {
           toast("Can't play this video here — skipping…");
@@ -152,17 +156,31 @@
   // We never mute: if the song can't start with sound, we wait and ask for one tap/OK, then play it with sound.
   // After that first tap the browser allows sound for the rest of the night.
   var needsUnmute = false;
+  // Slow TV boxes can take several seconds to start a video, so don't ask for a tap too early:
+  // nudge the player a few times first, and only ask if it still isn't playing after ~8 seconds.
+  var ensureTimers = [];
+  function isRunning() {
+    var st = player.getPlayerState();
+    return st === window.YT.PlayerState.PLAYING || st === window.YT.PlayerState.BUFFERING;
+  }
   function ensurePlaying(key) {
-    setTimeout(function () {
-      if (!player || !data.current || data.current.key !== key || data.paused) return;
-      var st = player.getPlayerState();
-      if (st === window.YT.PlayerState.PLAYING || st === window.YT.PlayerState.BUFFERING) {
-        if (player.isMuted && player.isMuted()) player.unMute();
-        return;
-      }
+    ensureTimers.forEach(clearTimeout);
+    ensureTimers = [];
+    function stillThisSong() { return player && data.current && data.current.key === key && !data.paused; }
+    [2000, 4000, 6000].forEach(function (ms) {
+      ensureTimers.push(setTimeout(function () {
+        if (stillThisSong() && !isRunning()) player.playVideo();
+      }, ms));
+    });
+    ensureTimers.push(setTimeout(function () {
+      if (!stillThisSong() || isRunning()) return;
       needsUnmute = true;
       $('unmute').classList.remove('hidden');
-    }, 1500);
+    }, 8000));
+  }
+  function hidePrompt() {
+    needsUnmute = false;
+    $('unmute').classList.add('hidden');
   }
   function unmute() {
     if (!needsUnmute || !player) return;
