@@ -198,7 +198,7 @@
           thumb: it.snippet.thumbnails && it.snippet.thumbnails.default ? it.snippet.thumbnails.default.url : ''
         };
       });
-      if (items.length) { var c = cacheLoad(); c[key] = { t: Date.now(), items: items }; cacheSave(c); }
+      if (items.length) { var c = cacheLoad(); c[key] = { t: Date.now(), q: q, items: items }; cacheSave(c); }
       return items;
     });
   }
@@ -227,6 +227,44 @@
   });
 
   var lastResults = [];
+  function showResults(items) {
+    lastResults = items;
+    $('searchStatus').textContent = lastResults.length ? '' : 'No results. Try other words.';
+    $('results').innerHTML = lastResults.map(function (r, i) {
+      return '<li class="item result">' +
+        (r.thumb ? '<img src="' + esc(r.thumb) + '" alt="" loading="lazy">' : '') +
+        '<div class="info"><p class="title">' + esc(r.title) + '</p><p class="small muted">' + esc(r.channel) + '</p></div>' +
+        '<button class="btn primary add" data-i="' + i + '">Add</button></li>';
+    }).join('');
+  }
+
+  // Recent searches: private to this phone (localStorage), newest first. Tapping one costs no quota.
+  function renderRecent() {
+    var c = cacheLoad();
+    var keys = Object.keys(c).filter(function (k) { return c[k].q && c[k].items && c[k].items.length; })
+      .sort(function (x, y) { return c[y].t - c[x].t; }).slice(0, 15);
+    $('recentBox').classList.toggle('hidden', !keys.length);
+    $('recentList').innerHTML = keys.map(function (k) {
+      return '<li class="item"><div class="info"><p class="title">' + esc(c[k].q.replace(/ karaoke$/i, '')) + '</p>' +
+        '<p class="small muted">' + c[k].items.length + ' results saved</p></div>' +
+        '<button class="btn recent-open" data-k="' + esc(k) + '">View</button></li>';
+    }).join('');
+  }
+  $('recentList').addEventListener('click', function (e) {
+    var b = e.target.closest('button.recent-open');
+    if (!b) return;
+    var hit = cacheLoad()[b.getAttribute('data-k')];
+    if (!hit) return;
+    $('searchInput').value = hit.q.replace(/ karaoke$/i, '');
+    showResults(hit.items);
+    $('recentBox').open = false;
+    $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('recentClear').addEventListener('click', function () {
+    try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+    renderRecent();
+  });
+
   $('searchForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var q = $('searchInput').value.trim();
@@ -236,19 +274,15 @@
     $('searchStatus').textContent = 'Searching…';
     $('results').innerHTML = '';
     ytSearch(q).then(function (items) {
-      lastResults = items;
-      $('searchStatus').textContent = lastResults.length ? '' : 'No results. Try other words.';
-      $('results').innerHTML = lastResults.map(function (r, i) {
-        return '<li class="item result">' +
-          (r.thumb ? '<img src="' + esc(r.thumb) + '" alt="" loading="lazy">' : '') +
-          '<div class="info"><p class="title">' + esc(r.title) + '</p><p class="small muted">' + esc(r.channel) + '</p></div>' +
-          '<button class="btn primary add" data-i="' + i + '">Add</button></li>';
-      }).join('');
+      showResults(items);
+      renderRecent();
     }).catch(function (err) {
       $('searchStatus').textContent = 'Search failed: ' + err.message + ' — you can still paste a link.';
       $('linkBox').open = true;
     });
   });
+
+  if (apiKey) renderRecent();
 
   $('results').addEventListener('click', function (e) {
     var btn = e.target.closest('button.add');
