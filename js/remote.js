@@ -28,6 +28,7 @@
     S.touchRoom(c);
     if (!onlineTracked) { S.trackOnline('phone'); onlineTracked = true; }
     $('roomCode').textContent = c;
+    $('scoresLink').href = 'scores?room=' + c;
     $('joinView').classList.add('hidden');
     $('mainView').classList.remove('hidden');
     if (room.mode === 'demo') {
