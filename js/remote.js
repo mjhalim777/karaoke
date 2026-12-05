@@ -167,6 +167,42 @@
     $('searchStatus').textContent = 'Search is off (no YouTube API key). Copy a link from the YouTube app (Share → Copy link) and paste it above.';
   }
 
+  // ---------- search cache ----------
+  // Looks in this phone's saved searches first; only calls YouTube (100 quota units) on a miss.
+  // Only successful, non-empty results are saved, so errors and "no results" never get stuck.
+  var CACHE_KEY = 'karaoke-search-cache-v1', CACHE_TTL = 30 * 24 * 3600 * 1000, CACHE_MAX = 200;
+  function cacheLoad() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function cacheSave(c) {
+    var keys = Object.keys(c);
+    if (keys.length > CACHE_MAX) { // drop the oldest entries
+      keys.sort(function (x, y) { return c[x].t - c[y].t; }).slice(0, keys.length - CACHE_MAX).forEach(function (k) { delete c[k]; });
+    }
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) { /* storage full or blocked: just skip caching */ }
+  }
+  function ytSearch(q) {
+    var key = q.toLowerCase().replace(/\s+/g, ' ').trim();
+    var cache = cacheLoad(), hit = cache[key];
+    if (hit && Date.now() - hit.t < CACHE_TTL && hit.items && hit.items.length) return Promise.resolve(hit.items);
+    S.countSearch(); // only real YouTube calls are counted
+    var url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=15' +
+      '&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(apiKey);
+    return fetch(url).then(function (r) { return r.json(); }).then(function (json) {
+      if (json.error) throw new Error(json.error.message || 'YouTube error');
+      var items = (json.items || []).filter(function (it) { return it.id && it.id.videoId; }).map(function (it) {
+        return {
+          videoId: it.id.videoId,
+          title: decodeEntities(it.snippet.title),
+          channel: decodeEntities(it.snippet.channelTitle),
+          thumb: it.snippet.thumbnails && it.snippet.thumbnails.default ? it.snippet.thumbnails.default.url : ''
+        };
+      });
+      if (items.length) { var c = cacheLoad(); c[key] = { t: Date.now(), items: items }; cacheSave(c); }
+      return items;
+    });
+  }
+
   // ---------- Random song ----------
   var lastRandom = '';
   $('randomBtn').addEventListener('click', function () {
@@ -179,14 +215,9 @@
     btn.disabled = true;
     btn.classList.add('spin');
     btn.textContent = '🎲 Picking… ' + pick;
-    S.countSearch();
-    var url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=1' +
-      '&q=' + encodeURIComponent(pick + ' karaoke') + '&key=' + encodeURIComponent(apiKey);
-    fetch(url).then(function (r) { return r.json(); }).then(function (json) {
-      if (json.error) throw new Error(json.error.message || 'YouTube error');
-      var it = (json.items || [])[0];
-      if (!it || !it.id || !it.id.videoId) throw new Error('nothing found for ' + pick);
-      addSong(it.id.videoId, decodeEntities(it.snippet.title));
+    ytSearch(pick + ' karaoke').then(function (items) {
+      if (!items.length) throw new Error('nothing found for ' + pick);
+      addSong(items[0].videoId, items[0].title);
     }).catch(function (err) {
       toast('Random song failed: ' + err.message);
     }).then(function () {
@@ -204,19 +235,8 @@
     if (!/karaoke/i.test(q)) q += ' karaoke';
     $('searchStatus').textContent = 'Searching…';
     $('results').innerHTML = '';
-    var url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=15' +
-      '&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(apiKey);
-    S.countSearch();
-    fetch(url).then(function (r) { return r.json(); }).then(function (json) {
-      if (json.error) throw new Error(json.error.message || 'YouTube error');
-      lastResults = (json.items || []).filter(function (it) { return it.id && it.id.videoId; }).map(function (it) {
-        return {
-          videoId: it.id.videoId,
-          title: decodeEntities(it.snippet.title),
-          channel: decodeEntities(it.snippet.channelTitle),
-          thumb: it.snippet.thumbnails && it.snippet.thumbnails.default ? it.snippet.thumbnails.default.url : ''
-        };
-      });
+    ytSearch(q).then(function (items) {
+      lastResults = items;
       $('searchStatus').textContent = lastResults.length ? '' : 'No results. Try other words.';
       $('results').innerHTML = lastResults.map(function (r, i) {
         return '<li class="item result">' +
