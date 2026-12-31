@@ -138,6 +138,7 @@
         onStateChange: function (e) {
           if (e.data === window.YT.PlayerState.ENDED) showScore();
           if (e.data === window.YT.PlayerState.PLAYING) {
+            if (window.KaraokeNyOpen) { player.pauseVideo(); return; } // New Year screen is open: keep the song paused
             hidePrompt(); // it started after all
             if (player.isMuted && player.isMuted()) player.unMute();
             fillTitle();
@@ -150,6 +151,12 @@
         }
       }
     });
+  };
+
+  // used by js/newyear.js: pause the song while the New Year screen is open, resume when it closes
+  window.KaraokeTvHooks = {
+    pause: function () { if (playerReady && data.current) player.pauseVideo(); },
+    resume: function () { if (playerReady && data.current && !data.paused) player.playVideo(); }
   };
 
   // Browsers may block autoplay with sound until someone taps the page once.

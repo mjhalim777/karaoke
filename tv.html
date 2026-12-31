@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Karaoke TV</title>
-  <link rel="stylesheet" href="css/tv.css?v=202611291610">
+  <link rel="stylesheet" href="css/tv.css?v=202612311200">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0d0b1a">
   <link rel="icon" href="icons/icon-192.png">
@@ -51,6 +51,19 @@
       <p class="score-who" id="scoreWho"></p>
     </div>
   </div>
+  <div id="ny" class="ny hidden" role="dialog" aria-label="New Year countdown">
+    <canvas id="nyFx" class="ny-fx"></canvas>
+    <button id="nyClose" class="ny-close" type="button" aria-label="Close">✕</button>
+    <p class="ny-label" id="nyLabel">Countdown to New Year</p>
+    <p class="ny-time" id="nyTime">--:--:--</p>
+    <p class="ny-sub" id="nySub"></p>
+    <form id="nyForm" class="ny-form" autocomplete="off">
+      <input id="nyLink" placeholder="🎵 Paste a YouTube link for background music" aria-label="YouTube link">
+      <button type="submit">Play</button>
+      <button type="button" id="nyStop">Stop</button>
+    </form>
+    <div class="ny-music" id="nyBox"><div id="nyPlayer"></div></div>
+  </div>
   <button id="installBtn" class="install-mini hidden" type="button" title="Install app" aria-label="Install app">⬇️</button>
   <div id="toast" class="toast hidden"></div>
       <div id="pausedBadge" class="paused-badge hidden">⏸ Paused</div>
@@ -80,6 +93,7 @@
           <p class="room-code" id="sideCode">····</p>
         </div>
       </section>
+      <button id="nyBtn" class="ny-mini hidden" type="button">🎆 New Year in <b id="nyMini">--:--:--</b></button>
       <p id="modeNote" class="mode-note hidden"></p>
     </aside>
   </div>
@@ -90,7 +104,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="js/sync.js?v=202611291610"></script>
   <script src="js/sfx.js?v=202611291610"></script>
-  <script src="js/tv.js?v=202611291610"></script>
+  <script src="js/tv.js?v=202612311200"></script>
+  <script src="js/newyear.js?v=202612311200"></script>
   <script src="js/pwa.js?v=202611291610"></script>
 </body>
 </html>
