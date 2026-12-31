@@ -105,3 +105,25 @@ h1 { margin: 0; }
   background: rgba(255, 79, 163, .22); }
 .seek-fill { height: 100%; width: 0; background: #ff4fa3; box-shadow: 0 0 12px #ff4fa3; transition: width .5s linear; }
 .install-mini { bottom: 22px; } /* keep the install icon just above the bar */
+
+/* New Year countdown: small button in the side panel + full-screen overlay (js/newyear.js) */
+.ny-mini { background: linear-gradient(135deg, #ff4fa3, #7c4dff); color: #fff; border: 0; border-radius: 12px; padding: 1.2vh 1vw;
+  font: inherit; font-size: 1.3vw; font-weight: 700; cursor: pointer; text-align: left; }
+.ny-mini b { font-variant-numeric: tabular-nums; }
+.ny-mini:focus { outline: 3px solid var(--focus); }
+.ny { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 40%, #3a1f7a, #0d0b1a 75%); text-align: center; }
+.ny-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ny-label { margin: 0; font-size: 3vw; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); position: relative; }
+.ny-time { margin: 0; font-size: 17vw; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; position: relative;
+  background: linear-gradient(180deg, #fff, #ffd23f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ny-time.big-msg { font-size: 11vw; }
+.ny-sub { margin: 0; font-size: 2.2vw; color: var(--muted); position: relative; }
+.ny-close { position: absolute; top: 2vh; right: 2vw; z-index: 2; font: inherit; font-size: 2vw; background: #ffffff22; color: #fff;
+  border: 0; border-radius: 50%; width: 4.5vw; height: 4.5vw; cursor: pointer; }
+.ny-form { position: absolute; left: 2vw; bottom: 3vh; z-index: 2; display: flex; gap: .6vw; width: 48vw; }
+.ny-form input { flex: 1; font: inherit; font-size: 1.3vw; padding: 1vh 1vw; border-radius: 10px; border: 1px solid #ffffff44; background: #00000066; color: #fff; }
+.ny-form button { font: inherit; font-size: 1.3vw; padding: 1vh 1.2vw; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+
+.ny-music { display: none; position: absolute; right: 2vw; bottom: 3vh; width: 22vw; aspect-ratio: 16 / 9; z-index: 2; border-radius: 10px; overflow: hidden; background: #000; }
+.ny-music iframe { width: 100%; height: 100%; }
