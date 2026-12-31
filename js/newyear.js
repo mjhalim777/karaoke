@@ -87,22 +87,31 @@
 
   // ----- background music (second YouTube player inside the overlay) -----
   var musicPlayer = null;
-  function parseId(text) {
+  // Accepts: one video link, SEVERAL video links (any separator), or a playlist link (list=...).
+  function parseMusic(text) {
     text = (text || '').trim();
-    if (/^[\w-]{11}$/.test(text)) return text;
-    var m = text.match(/(?:v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);
-    return m ? m[1] : null;
+    var pl = text.match(/[?&]list=([\w-]{10,})/);
+    if (pl && !/[?&]v=[\w-]{11}.*[?&]v=/.test(text)) return { list: pl[1] };
+    var ids = [], re = /(?:v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/g, m;
+    while ((m = re.exec(text))) if (ids.indexOf(m[1]) < 0) ids.push(m[1]);
+    if (!ids.length && /^[\w-]{11}$/.test(text)) ids.push(text);
+    return ids.length ? { ids: ids } : null;
   }
-  function playMusic(id) {
-    if (!id) return;
+  function playMusic(mu) {
+    if (!mu) return;
     $('nyBox').style.display = 'block';
     if (!(window.YT && window.YT.Player)) { $('nySub').textContent = 'YouTube is still loading… try Play again in a moment.'; return; }
-    if (musicPlayer && musicPlayer.loadVideoById) { musicPlayer.loadVideoById(id); return; }
-    musicPlayer = new window.YT.Player('nyPlayer', {
-      width: '100%', height: '100%', videoId: id,
-      playerVars: { autoplay: 1, controls: 1, rel: 0, playsinline: 1, loop: 1, playlist: id },
-      events: { onError: function () { $('nySub').textContent = "Can't play that video here. Try another link."; } }
-    });
+    if (musicPlayer && musicPlayer.loadPlaylist) {
+      musicPlayer.loadPlaylist(mu.list ? { listType: 'playlist', list: mu.list } : mu.ids);
+      musicPlayer.setLoop(true);
+      return;
+    }
+    var vars = { autoplay: 1, controls: 1, rel: 0, playsinline: 1, loop: 1 };
+    var opts = { width: '100%', height: '100%', playerVars: vars,
+      events: { onError: function () { $('nySub').textContent = "Can't play one of those videos here. It will skip to the next."; } } };
+    if (mu.list) { vars.listType = 'playlist'; vars.list = mu.list; }
+    else { opts.videoId = mu.ids[0]; vars.playlist = mu.ids.join(','); }
+    musicPlayer = new window.YT.Player('nyPlayer', opts);
   }
   function stopMusic() { if (musicPlayer && musicPlayer.stopVideo) musicPlayer.stopVideo(); }
 
@@ -116,7 +125,7 @@
     var saved = localStorage.getItem('karaoke-ny-music') || '';
     $('nyLink').value = saved;
     tick();
-    if (saved) playMusic(parseId(saved));
+    if (saved) playMusic(parseMusic(saved));
     if (target - Date.now() <= 0 && celebrated) fireworks();
   }
   function closeNy() {
@@ -132,10 +141,11 @@
   }, true);
   $('nyForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var id = parseId($('nyLink').value);
-    if (!id) { $('nySub').textContent = "That doesn't look like a YouTube link."; return; }
+    var mu = parseMusic($('nyLink').value);
+    if (!mu) { $('nySub').textContent = "That doesn't look like a YouTube link."; return; }
     localStorage.setItem('karaoke-ny-music', $('nyLink').value.trim());
-    playMusic(id);
+    $('nySub').textContent = mu.list ? 'Playing your playlist' : 'Playing ' + mu.ids.length + ' song' + (mu.ids.length > 1 ? 's' : '');
+    playMusic(mu);
   });
   $('nyStop').addEventListener('click', stopMusic);
   if (params.get('nymusic')) localStorage.setItem('karaoke-ny-music', params.get('nymusic'));
