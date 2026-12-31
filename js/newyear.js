@@ -39,6 +39,8 @@
       }
     } else {
       $('nyMini').textContent = '🎉 Happy New Year!';
+      // midnight: open the celebration by itself, even if nobody had the countdown open
+      if (!open && !celebrated && -left < 10 * 60 * 1000) openNy();
       if (open) showHny();
     }
   }
@@ -60,9 +62,10 @@
     var c = $('nyFx'), g = c.getContext('2d'), ps = [];
     c.width = innerWidth; c.height = innerHeight;
     fxOn = true;
+    var barrage = 0;
     function burst() {
       var x = Math.random() * c.width, y = Math.random() * c.height * 0.6, hue = Math.random() * 360;
-      for (var i = 0; i < 70; i++) {
+      for (var i = 0; i < 90; i++) {
         var a = Math.random() * 6.283, v = 1 + Math.random() * 5;
         ps.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 60 + Math.random() * 30, hue: hue });
       }
@@ -70,7 +73,8 @@
     (function frame() {
       if (!fxOn || !open) { fxOn = false; g.clearRect(0, 0, c.width, c.height); return; }
       g.fillStyle = 'rgba(13,11,26,0.2)'; g.fillRect(0, 0, c.width, c.height);
-      if (Math.random() < 0.07) burst();
+      if (barrage < 8 && ++barrage % 6 === 0) burst(); // opening barrage
+      if (Math.random() < 0.12) burst();
       ps = ps.filter(function (p) { return p.life > 0; });
       ps.forEach(function (p) {
         p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life--;
