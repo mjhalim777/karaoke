@@ -72,7 +72,7 @@
     }
     (function frame() {
       if (!fxOn || !open) { fxOn = false; g.clearRect(0, 0, c.width, c.height); return; }
-      g.fillStyle = 'rgba(13,11,26,0.2)'; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; // fade trails, keep video visible
       if (barrage < 8 && ++barrage % 6 === 0) burst(); // opening barrage
       if (Math.random() < 0.12) burst();
       ps = ps.filter(function (p) { return p.life > 0; });
@@ -119,7 +119,6 @@
   function openNy() {
     open = true; window.KaraokeNyOpen = true;
     $('ny').classList.remove('hidden');
-    if (window.KaraokeTvHooks) window.KaraokeTvHooks.pause();
     var el = document.documentElement;
     if (!document.fullscreenElement && el.requestFullscreen) { try { el.requestFullscreen().catch(function () {}); } catch (e) {} }
     var saved = localStorage.getItem('karaoke-ny-music') || '';
@@ -132,7 +131,6 @@
     open = false; window.KaraokeNyOpen = false;
     $('ny').classList.add('hidden');
     stopMusic();
-    if (window.KaraokeTvHooks) window.KaraokeTvHooks.resume();
   }
   $('nyBtn').addEventListener('click', openNy);
   $('nyClose').addEventListener('click', closeNy);

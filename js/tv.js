@@ -138,7 +138,6 @@
         onStateChange: function (e) {
           if (e.data === window.YT.PlayerState.ENDED) showScore();
           if (e.data === window.YT.PlayerState.PLAYING) {
-            if (window.KaraokeNyOpen) { player.pauseVideo(); return; } // New Year screen is open: keep the song paused
             hidePrompt(); // it started after all
             if (player.isMuted && player.isMuted()) player.unMute();
             fillTitle();
