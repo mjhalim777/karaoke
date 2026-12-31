@@ -154,6 +154,7 @@
 
   // used by js/newyear.js: pause the song while the New Year screen is open, resume when it closes
   window.KaraokeTvHooks = {
+    isPlaying: function () { return !!(playerReady && data.current); },
     pause: function () { if (playerReady && data.current) player.pauseVideo(); },
     resume: function () { if (playerReady && data.current && !data.paused) player.playVideo(); }
   };

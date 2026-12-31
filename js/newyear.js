@@ -1,9 +1,9 @@
 /* One-night New Year countdown for the TV page.
  * - Small button in the side panel (only shown in the ~24 hours around New Year).
- * - Click / OK opens a full-screen countdown. Paste a YouTube link there for background music.
+ * - Click / OK opens a full-screen countdown on top of whatever is playing (the song keeps playing).
  * - At midnight: "HAPPY NEW YEAR" + fireworks + the score fanfare.
  * Test it any time with  tv?room=CODE&nytest=20  (counts down from 20 seconds).
- * The music link is remembered on this device; ?nymusic=<link> also works. */
+ */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -85,69 +85,26 @@
     })();
   }
 
-  // ----- background music (second YouTube player inside the overlay) -----
-  var musicPlayer = null;
-  // Accepts: one video link, SEVERAL video links (any separator), or a playlist link (list=...).
-  function parseMusic(text) {
-    text = (text || '').trim();
-    var pl = text.match(/[?&]list=([\w-]{10,})/);
-    if (pl && !/[?&]v=[\w-]{11}.*[?&]v=/.test(text)) return { list: pl[1] };
-    var ids = [], re = /(?:v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/g, m;
-    while ((m = re.exec(text))) if (ids.indexOf(m[1]) < 0) ids.push(m[1]);
-    if (!ids.length && /^[\w-]{11}$/.test(text)) ids.push(text);
-    return ids.length ? { ids: ids } : null;
-  }
-  function playMusic(mu) {
-    if (!mu) return;
-    $('nyBox').style.display = 'block';
-    if (!(window.YT && window.YT.Player)) { $('nySub').textContent = 'YouTube is still loading… try Play again in a moment.'; return; }
-    if (musicPlayer && musicPlayer.loadPlaylist) {
-      musicPlayer.loadPlaylist(mu.list ? { listType: 'playlist', list: mu.list } : mu.ids);
-      musicPlayer.setLoop(true);
-      return;
-    }
-    var vars = { autoplay: 1, controls: 1, rel: 0, playsinline: 1, loop: 1 };
-    var opts = { width: '100%', height: '100%', playerVars: vars,
-      events: { onError: function () { $('nySub').textContent = "Can't play one of those videos here. It will skip to the next."; } } };
-    if (mu.list) { vars.listType = 'playlist'; vars.list = mu.list; }
-    else { opts.videoId = mu.ids[0]; vars.playlist = mu.ids.join(','); }
-    musicPlayer = new window.YT.Player('nyPlayer', opts);
-  }
-  function stopMusic() { if (musicPlayer && musicPlayer.stopVideo) musicPlayer.stopVideo(); }
-
   // ----- open / close -----
   function openNy() {
     open = true; window.KaraokeNyOpen = true;
+    // see-through only while a song is playing, so its video shows behind the countdown
+    $('ny').classList.toggle('over-video', !!(window.KaraokeTvHooks && window.KaraokeTvHooks.isPlaying && window.KaraokeTvHooks.isPlaying()));
     $('ny').classList.remove('hidden');
     var el = document.documentElement;
     if (!document.fullscreenElement && el.requestFullscreen) { try { el.requestFullscreen().catch(function () {}); } catch (e) {} }
-    var saved = localStorage.getItem('karaoke-ny-music') || '';
-    $('nyLink').value = saved;
     tick();
-    if (saved) playMusic(parseMusic(saved));
     if (target - Date.now() <= 0 && celebrated) fireworks();
   }
   function closeNy() {
     open = false; window.KaraokeNyOpen = false;
     $('ny').classList.add('hidden');
-    stopMusic();
   }
   $('nyBtn').addEventListener('click', openNy);
   $('nyClose').addEventListener('click', closeNy);
   document.addEventListener('keydown', function (e) {
     if (open && e.key === 'Escape') { e.stopImmediatePropagation(); closeNy(); }
   }, true);
-  $('nyForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var mu = parseMusic($('nyLink').value);
-    if (!mu) { $('nySub').textContent = "That doesn't look like a YouTube link."; return; }
-    localStorage.setItem('karaoke-ny-music', $('nyLink').value.trim());
-    $('nySub').textContent = mu.list ? 'Playing your playlist' : 'Playing ' + mu.ids.length + ' song' + (mu.ids.length > 1 ? 's' : '');
-    playMusic(mu);
-  });
-  $('nyStop').addEventListener('click', stopMusic);
-  if (params.get('nymusic')) localStorage.setItem('karaoke-ny-music', params.get('nymusic'));
-
   setInterval(tick, 250);
   tick();
 })();
