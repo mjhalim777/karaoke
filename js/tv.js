@@ -217,9 +217,12 @@
     var st = data.settings || {};
     if (st.score === false) { advance('ended'); return; } // score turned off from a phone
     scoring = true;
-    var finalScore = 60 + Math.floor(Math.random() * 41); // 60..100
+    // 60..100, derived from the song's key so two TV screens on one room show the same score
+    var h = 0, ks = String(cur.key || Math.random());
+    for (var i = 0; i < ks.length; i++) h = (h * 31 + ks.charCodeAt(i)) >>> 0;
+    var finalScore = 60 + (h % 41);
     // save it in the room so scores.html can list it (deleted with the room, like the queue)
-    room.push('scores', { score: finalScore, title: cur.title || '', singer: cur.singer || '', at: Date.now() });
+    room.set('scores/' + (cur.key || Date.now()), { score: finalScore, title: cur.title || '', singer: cur.singer || '', at: Date.now() });
     $('scoreWho').textContent = (cur.singer ? cur.singer + ' · ' : '') + (cur.title || '');
     $('scoreMsg').textContent = '';
     $('score').classList.remove('hidden');
